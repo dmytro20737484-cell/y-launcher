@@ -8,30 +8,36 @@ on:
 jobs:
   win:
     runs-on: windows-latest
+    permissions:
+      contents: write # Обов'язково для створення релізів
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
-        with: 
+        with:
           node-version: 20
 
-      - name: Install dependencies
-        run: npm install
-        # Примітка: якщо package.json лежить у підпапці, додай working-directory: назва-папки
+      - name: Unzip project
+        shell: pwsh
+        run: Expand-Archive -Path y-launcher.zip -DestinationPath unpacked -Force
 
-      - name: Build installer
+      - name: Install
+        working-directory: unpacked/y-launcher
+        run: npm install
+
+      - name: Build
+        working-directory: unpacked/y-launcher
         run: npm run dist
-        # Якщо використовується electron-builder, він автоматично створить .exe у папці dist
 
       - uses: actions/upload-artifact@v4
         with:
           name: Y-Launcher-Setup
-          path: dist/*.exe
+          path: unpacked/y-launcher/dist/*.exe
 
-      - name: Release and Upload to GitHub Releases
+      - name: Publish Release
         uses: softprops/action-gh-release@v2
         if: startsWith(github.ref, 'refs/tags/')
         with:
-          files: dist/*.exe
+          files: unpacked/y-launcher/dist/*.exe
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
