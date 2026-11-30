@@ -9,13 +9,13 @@ jobs:
   win:
     runs-on: windows-latest
     permissions:
-      contents: write # Обов'язково для створення релізів
+      contents: write   # потрібно для створення релізу
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Unzip project
         shell: pwsh
@@ -29,6 +29,13 @@ jobs:
         working-directory: unpacked/y-launcher
         run: npm run dist
 
+      - name: Read version
+        id: ver
+        shell: pwsh
+        run: |
+          $v = (Get-Content unpacked/y-launcher/package.json -Raw | ConvertFrom-Json).version
+          "v=$v" >> $env:GITHUB_OUTPUT
+
       - uses: actions/upload-artifact@v4
         with:
           name: Y-Launcher-Setup
@@ -36,8 +43,7 @@ jobs:
 
       - name: Publish Release
         uses: softprops/action-gh-release@v2
-        if: startsWith(github.ref, 'refs/tags/')
         with:
+          tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('v{0}', steps.ver.outputs.v) }}
+          name: Y Launcher ${{ steps.ver.outputs.v }}
           files: unpacked/y-launcher/dist/*.exe
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
